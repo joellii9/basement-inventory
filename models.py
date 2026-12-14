@@ -2,10 +2,11 @@ from datetime import date, timedelta
 import json
 
 class Article:
-    def __init__(self, name, quantity, unit):
+    def __init__(self, name, quantity, unit, barcode=None):
         self.name = name
         self.quantity = quantity
         self.unit = unit
+        self.barcode = barcode
 
     def __str__(self):
         return f"{self.name}: {self.quantity} {self.unit}"
@@ -29,12 +30,13 @@ class Article:
             "type": "article",
             "name": self.name,
             "quantity": self.quantity,
-            "unit": self.unit
+            "unit": self.unit,
+            "barcode": str(self.barcode) if self.barcode is not None else None
         }
 
 class Food(Article):
-    def __init__(self, name, quantity, unit, expiration_date):
-        super().__init__(name, quantity, unit)
+    def __init__(self, name, quantity, unit, expiration_date, barcode=None):
+        super().__init__(name, quantity, unit, barcode)
         self.expiration_date = date.fromisoformat(expiration_date)
 
     def is_expired(self):
@@ -104,46 +106,73 @@ class Basement:
             with open(filename, "r", encoding="utf-8") as file:
                 data = json.load(file)
         except FileNotFoundError:
-            return
+            return False
 
         for item in data:
             if item["type"] == "food":
-                article = Food(item["name"], item["quantity"], item["unit"], item["expiration_date"])
+                article = Food(item["name"], item["quantity"], item["unit"], item["expiration_date"], item.get("barcode"))
             else:
-                article = Article(item["name"], item["quantity"], item["unit"])
+                article = Article(item["name"], item["quantity"], item["unit"], item.get("barcode"))
             self.add_article(article)
+        return True
+
+    def find_by_barcode(self, code):
+        if not code:
+            raise ValueError("No barcode given")
+        for article in self.articles.values():
+            if article.barcode == code:
+                return article
+        raise ValueError(f"Article {code} is not in the basement")
+        
+        
 
 
 
 
-basement = Basement()
-basement.load("data/basement.json")
-print(basement)
+
+
+# def main():
+#     basement = Basement()
+#     if not basement.load("data/basement.json"):
+#         print("No data found")
+
+#     while True:
+#         print("\n=== Keller ===")
+#         print("1. Alles anzeigen")
+#         print("2. Artikel hinzufügen")
+#         print("3. Artikel entnehmen")
+#         print("4. Bald ablaufend")
+#         print("5. Speichern und beenden")
+
+#         choice = input("Auswahl: ")    
+
+#         if choice == "1":
+#             print(basement)
+#         elif choice == "2":
+#             name = input("Name of the article: ")
+#             atricle_type = input("Article or food: ")
+#             while atricle_type.lower() != "article" and atricle_type.lower() != "food":
+#                 print(f"The avialable types are 'article' or 'food' and you entered {atricle_type}")
+#                 atricle_type = input("Article or food: ")
+#             quantity = input("Quantity of the product: ")
+#             unit = input("Unit of the product: ")
+#             if atricle_type.lower() == "article":
+#                 basement.add_article(Article(name, int(quantity), unit))
+#             else:
+#                 expiration_date = input("Expiration date of the food product: ")
+#                 basement.add_article(Food(name, int(quantity), unit, expiration_date))
+
+#         elif choice == "5":
+#             basement.save("basement.json")
+#             print("Gespeichert. Tschüss!")
+#             break
+#         else:
+#             print("Ungültige Auswahl.")
+
+
+# if __name__ == "__main__":
+#     main()               
 
 
 
-# article1 = Article("Waschmittel", 1, "Tabs (60 Stück)")
-# article2 = Article("Waschmittel", 1, "Tabs (60 Stück)")
-# food1 = Food("Milch", 1, "Liter", "2026-09-29")
-
-# basement = Basement()
-# basement.add_article(article1)
-# basement.add_article(food1)
-
-# basement.add_article(article2)
-
-# expiring = basement.get_expiring_soon(5)
-
-# print(expiring)
-
-# if not expiring:
-#     print("Nichts läuft in den nächsten 7 Tagen ab.")
-# else:
-#     print("Läuft bald ab:")
-#     for article in expiring.values():
-#         print(f"- {article}")
-
-# print(food1.to_dict())
-
-# basement.save("data/basement.json")
 
